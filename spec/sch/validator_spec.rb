@@ -108,7 +108,7 @@ RSpec.describe Sch::Validator do
   }.each do |fixture, rule|
     it "raises ValidationError on #{rule} for the Peppol France #{fixture}" do
       doc = File.read("spec/files/sch/peppol-fr/#{fixture}")
-      expect { sch_validate!(doc) }.to raise_error(Sch::Validator::ValidationError, /\[#{rule}\]/)
+      expect { sch_validate!(doc) }.to raise_error(Sch::Validator::ValidationError, /^FATAL: \[#{rule}\]/)
     end
   end
 

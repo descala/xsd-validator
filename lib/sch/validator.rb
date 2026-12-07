@@ -53,8 +53,12 @@ module Sch
           h = element.attributes.map{|k,v| [k, v.to_s]}.to_h
           h.delete('test')
           description = element.xpath('./svrl:text').text.strip
-          if description !~ /#{h['id']}/
-            description = "[#{h['id']}] #{description}"
+          id = h['id']
+          # Prefix unless the text starts with the id, bracketed or bare. An anywhere-in-text check missed FNFE
+          # EXTENDED-CTC-FR messages that print computed values first ("Somme calculée : 0, … [BR-FREXT-CO-11] - …");
+          # b2b_app reads the rule from the start, so the seller saw [Somme] (#96235).
+          if id && !description.start_with?("[#{id}]", id)
+            description = "[#{id}] #{description}"
           end
           result << "#{label.upcase}: #{description} #{h}"
         end
