@@ -365,9 +365,9 @@ module Sch
         # CDAR CrossDomainAcknowledgementAndResponse
       when ->(v) { v.start_with?('urn.cpro.gouv.fr:1p0:CDV') }
         %w(BR-FR-CDV-Schematron-CDAR_V1.4.0.04.sch)
-      # AE PINT Invoice v1.0, AE PINT CreditNote v1.0
+      # AE PINT Invoice v1.0.4, AE PINT CreditNote v1.0.4
       when 'urn:peppol:pint:billing-1@ae-1'
-        schemas = %w(PINT-billing-1-shared.sch PINT-AE-billing-1-aligned.sch)
+        schemas = %w(PINT-AE-billing-1-shared.sch PINT-AE-billing-1-aligned.sch)
         pint_schemas_to_validate(schemas, parts)
 
       # SK Tax Data Document (TDD) - pxs:TaxData

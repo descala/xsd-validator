@@ -244,6 +244,26 @@ RSpec.describe Sch::Validator do
     expect { sch_validate!(doc) }.to raise_error(Sch::Validator::ValidationError, /FATAL: .*ibr-193-ae/)
   end
 
+  context 'AE PINT document type code (ibr-cl-01)' do
+    it 'rejects an invoice type code that UNTDID 1001 allows but AE does not' do
+      doc = File.read('spec/files/sch/PINT_AE_invoice.xml')
+        .sub('<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>', '<cbc:InvoiceTypeCode>388</cbc:InvoiceTypeCode>')
+
+      errors, = sch_validate(doc)
+      expect(errors.join("\n")).to include('ibr-cl-01')
+    end
+
+    it 'accepts an out-of-scope commercial invoice (480)' do
+      errors, = sch_validate(File.read('spec/files/sch/PINT_AE_commercial_invoice-480.xml'))
+      expect(errors).to be_empty
+    end
+
+    it 'accepts an out-of-scope credit note type code (81)' do
+      errors, = sch_validate(File.read('spec/files/sch/PINT_AE_credit_note-81.xml'))
+      expect(errors).to be_empty
+    end
+  end
+
   it 'does not raises ValidationError for an invalid JP Standard Invoice with only_shared validation' do
     doc=File.read('spec/files/sch/jp-pint-invoice-ubl-wrong.xml')
     expect { sch_validate!(doc, 0) }.to_not raise_error
@@ -336,7 +356,7 @@ RSpec.describe Sch::Validator do
       'spec/files/sch/f1/f1-extract-creditnote.xml' => ['PPF_Flux1_UBL_1_8_DEMARRAGE_v0_2.sch'],
       # Non-EUR F1 resolves too — the patched G1.53 validates it instead of crashing.
       'spec/files/f1/f1-extract-foreign-currency.xml' => ['PPF_Flux1_UBL_1_8_DEMARRAGE_v0_2.sch'],
-      'spec/files/sch/PINT_AE_invoice.xml' => ['PINT-billing-1-shared.sch', 'PINT-AE-billing-1-aligned.sch'],
+      'spec/files/sch/PINT_AE_invoice.xml' => ['PINT-AE-billing-1-shared.sch', 'PINT-AE-billing-1-aligned.sch'],
       'spec/files/sch/sk-tdd.xml' => ['Peppol-Slovak-Republic-TDD-CEN-EN16931-UBL.sch',
                                       'Peppol-Slovak-Republic-TDD-PEPPOL-EN16931-UBL.sch',
                                       'Peppol-Slovak-Republic-TDD.sch'],
