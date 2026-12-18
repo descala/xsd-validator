@@ -12,6 +12,12 @@ module Schematron
     EXE_PATH = File.join(File.dirname(__FILE__), '../..', 'bin/saxon-he-12.5.jar')
     LIB_PATH = File.join(File.dirname(__FILE__), '../../bin/lib/*')
 
+    # Makes Saxon's XML parser refuse any DOCTYPE. With one, Saxon reads external entities and DTDs
+    # with the app's permissions: a local file ends up in the output, a URL becomes a request (XXE,
+    # SSRF; #104838). The same argument works for Java Saxon and SaxonC. -Djavax.xml.accessExternalDTD
+    # does not stop it with this Saxon. Our own schematrons have no DOCTYPE, so compiling is not affected.
+    REFUSE_DOCTYPE = '--parserFeature?uri=http%3A//apache.org/xml/features/disallow-doctype-decl:true'
+
     def self.compile(schematron)
       temp_schematron = process_includes(schematron)
       temp_schematron = expand_abstract_patterns(temp_schematron)
@@ -103,6 +109,7 @@ module Schematron
 
       cmd << " -xsl:#{shell_quote(stylesheet)}"
       cmd << " -s:#{shell_quote(schema)}"
+      cmd << " #{shell_quote(REFUSE_DOCTYPE)}"
 
       if allow_foreign
         cmd << ' allow-foreign=true'

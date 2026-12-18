@@ -24,6 +24,8 @@ Or install it yourself as:
 
 TODO: Write usage instructions here
 
+Schematron validation refuses any document with a DOCTYPE declaration. It returns the error `[B2B-DOCTYPE]` and does not run Saxon. Saxon also runs with DOCTYPE disallowed, so it never loads external entities or DTDs.
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.

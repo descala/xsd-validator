@@ -16,6 +16,10 @@ module Sch
     class ValidationWarning < RuntimeError
     end
 
+    # Formatted like a ResultHandler error: b2b_app reads the code after "FATAL:" and the text between
+    # "]" and "{". With "ERROR:" it finds no code.
+    DOCTYPE_ERROR = 'FATAL: [B2B-DOCTYPE] The document has a DOCTYPE declaration, which is not allowed {"id"=>"B2B-DOCTYPE", "flag"=>"fatal"}'
+
     class ResultHandler
       def initialize(validation_result)
         @document = Nokogiri::XML(validation_result) do |config|
@@ -70,6 +74,8 @@ module Sch
     #    0 - only shared
     #    1..n - for each @
     def sch_validate(doc, parts = nil)
+      return [DOCTYPE_ERROR], [] if doctype?(doc)
+
       errors = []
       warnings = []
       schematrons(doc, parts).each do |schematron_file|
@@ -92,6 +98,10 @@ module Sch
       errors = []
       warnings = []
       schematrons ||= schematrons(doc, parts)
+      if doctype?(doc)
+        return [[[schematrons.first, DOCTYPE_ERROR]], []] if schematrons.any?
+        return [[], []]
+      end
       schematrons.each do |schematron_file|
         validation_result = Schematron::XSLT2.validate_stylesheet_file(xslt_path(schematron_file), doc)
         result_handler = ResultHandler.new(validation_result)
@@ -534,6 +544,16 @@ module Sch
       end&.at_xpath('cbc:ID', cbc: CBC)&.text&.strip
       values << cadre if cadre
       values
+    end
+
+    # Saxon refuses any DOCTYPE (Schematron::XSLT2::REFUSE_DOCTYPE, #104838), but only with an empty
+    # output. This check runs first to give the caller a clear error. internal_subset is the parser's
+    # answer, so it also sees a DOCTYPE in UTF-16, where a regex on the bytes would not. Parsing loads
+    # nothing external. A Nokogiri document is checked as it is: its to_s, which Saxon receives, keeps
+    # the DOCTYPE.
+    def doctype?(doc)
+      doc = Nokogiri::XML(doc) { |c| c.huge } unless doc.is_a?(Nokogiri::XML::Document)
+      !doc.internal_subset.nil?
     end
 
     def xslt_path(name)
